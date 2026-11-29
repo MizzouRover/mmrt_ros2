@@ -1,7 +1,7 @@
 import rclpy
 from rclpy.node import Node
 from std_msgs.msg import String, Float32, Bool
-from sensor_msgs.msg import CompressedImage
+from sensor_msgs.msg import CompressedImage, Image
 from cv_bridge import CvBridge     # Tool to convert between ROS and OpenCV images
 from yolozone import PoseDetector
 import cv2
@@ -10,8 +10,11 @@ import command_detector as CommandDetector
 class RoverVision(Node):
     def __init__(self):
         super().__init__('rover_sim')
-
-        self.camera = cv2.VideoCapture("src/autonomous mission fsm/fsm/fsm/WIN_20261026_11_40_27_Pro.mp4") # this is the default camera on the device
+        self.camera = None
+        # self.camera = cv2.VideoCapture("src/autonomous mission fsm/fsm/fsm/WIN_20261026_11_40_27_Pro.mp4") # this is the default camera on the device
+        self.camera_sub = self.create_subscription(
+            Image, 'foxglove_image', self.listener_callback_image, 10)
+        
         self.detector = PoseDetector(model='yolov8n-pose.pt') # TODO: research what model to use
         self.bridge = CvBridge()
 
@@ -20,9 +23,11 @@ class RoverVision(Node):
         self.publish_command = self.create_publisher(String, 'command', 10)
 
         self.camera_timer = self.create_timer(1.0 / 60.0, self.process_frame)
-
+    def listener_callback_image(self, msg: Image):
+        self.camera = self.bridge.imgmsg_to_cv2(
+            msg, desired_encoding='bgr8')
     def publishFrame(self, frame):
-        quality = 0  # 0 to 100
+        quality = 30  # 0 to 100
 
         # One-line drop-in replacement for bridge.cv2_to_compressed_imgmsg():
         msg = CompressedImage(format='jpeg', 
@@ -30,10 +35,7 @@ class RoverVision(Node):
         self.publish_frame.publish(msg)
 
     def process_frame(self): # I am assuming this is like a while loop but idk
-        got_frame, frame = self.camera.read()
-        if not got_frame:
-            self.get_logger().warning("Could not read camera frame", throttle_duration_sec=5.0)
-            return
+        frame = self.camera
 
         keypoints = self.detector.find_keypoints(frame)
         human_detected = keypoints is not None and keypoints.xy.shape[0] > 0
