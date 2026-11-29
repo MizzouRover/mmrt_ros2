@@ -21,13 +21,19 @@ def generate_launch_description():
             default_value='8765',
             description='WebSocket port for the Foxglove bridge',
         ),
-
         Node(
             package='fsm',
             executable='nav_state_machine',
             name='nav_state_machine',
             output='screen',
         ),
+        # this doesn't work yet because of package shenanigans
+        # Node(
+        #     package='fsm',
+        #     executable='state_machine_ui',
+        #     name='state_machine_ui',
+        #     output='screen',
+        # ),
         Node(
             package='fsm',
             executable='mock_nav_feed',
