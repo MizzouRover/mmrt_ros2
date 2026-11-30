@@ -35,7 +35,7 @@ public:
     bool init(EpollEventLoop* event_loop); 
     void deinit();
 private:
-    void recv_callback(const can_frame& frame);
+    void recv_callback(const CanFrame::SharedPtr msg);
     void subscriber_callback(const ControlMessage::SharedPtr msg);
     void service_callback(const std::shared_ptr<AxisState::Request> request, std::shared_ptr<AxisState::Response> response);
     void service_clear_errors_callback(const std::shared_ptr<Empty::Request> request, std::shared_ptr<Empty::Response> response);
@@ -60,9 +60,10 @@ private:
     EpollEvent sub_evt_;
     std::mutex ctrl_msg_mutex_;
     ControlMessage ctrl_msg_ = ControlMessage();
-    rclcpp::Subscription<ControlMessage>::SharedPtr subscriber_;
+    rclcpp::Subscription<ControlMessage>::SharedPtr ctrl_subscriber_;
 
     rclcpp::Publisher<CanFrame>::SharedPtr can_publisher_;
+    rclcpp::Subscription<CanFrame>::SharedPtr can_subscriber_;
 
     EpollEvent srv_evt_;
     uint32_t axis_state_;

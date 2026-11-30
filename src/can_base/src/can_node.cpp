@@ -46,7 +46,7 @@ CanNode::CanNode(const std::string& node_name)
 
 	sub = this->create_subscription<CanFrame>("can_msgs_out", 0,
 			std::bind(&CanNode::sub_callback, this, _1));
-	pub = this->create_publisher<CanFrame>("can_msgs", 0);
+	pub = this->create_publisher<CanFrame>("can_msgs_in", 0);
 }
 
 void CanNode::recv_callback(const can_frame& frame)

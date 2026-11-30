@@ -40,10 +40,12 @@ ODriveCanNode::ODriveCanNode(const std::string& node_name) : rclcpp::Node(node_n
     rclcpp::QoS odrv_stat_qos(rclcpp::KeepAll{});
     odrv_publisher_ = rclcpp::Node::create_publisher<ODriveStatus>("odrive_status", odrv_stat_qos);
 
-    can_publisher_ = rclcpp::Node::create_publisher<CanFrame>("can_msgs", 0);
+    can_publisher_ = rclcpp::Node::create_publisher<CanFrame>("can_msgs_out", 0);
 
     rclcpp::QoS ctrl_msg_qos(rclcpp::KeepAll{});
-    subscriber_ = rclcpp::Node::create_subscription<ControlMessage>("control_message", ctrl_msg_qos, std::bind(&ODriveCanNode::subscriber_callback, this, _1));
+    ctrl_subscriber_ = rclcpp::Node::create_subscription<ControlMessage>("control_message", ctrl_msg_qos, std::bind(&ODriveCanNode::subscriber_callback, this, _1));
+
+    can_subscriber_ = rclcpp::Node::create_subscription<CanFrame>("can_msgs_in", ctrl_msg_qos, std::bind(&ODriveCanNode::recv_callback, this, _1));
 
     rclcpp::QoS srv_qos(rclcpp::KeepAll{});
 
@@ -77,9 +79,7 @@ void ODriveCanNode::deinit() {
 
 bool ODriveCanNode::init(EpollEventLoop* event_loop) {
 
-    node_id_ = rclcpp::Node::get_parameter("node_id").as_int();
     axis_idle_on_shutdown_ = rclcpp::Node::get_parameter("axis_idle_on_shutdown").as_bool();
-    std::string interface = rclcpp::Node::get_parameter("interface").as_string();
 
     if (!sub_evt_.init(event_loop, std::bind(&ODriveCanNode::ctrl_msg_callback, this))) {
         RCLCPP_ERROR(rclcpp::Node::get_logger(), "Failed to initialize subscriber event");
@@ -93,12 +93,15 @@ bool ODriveCanNode::init(EpollEventLoop* event_loop) {
         RCLCPP_ERROR(rclcpp::Node::get_logger(), "Failed to initialize clear errors service event");
         return false;
     }
-    RCLCPP_INFO(rclcpp::Node::get_logger(), "node_id: %d", node_id_);
-    RCLCPP_INFO(rclcpp::Node::get_logger(), "interface: %s", interface.c_str());
     return true;
 }
 
-void ODriveCanNode::recv_callback(const can_frame& frame) {
+void ODriveCanNode::recv_callback(const CanFrame::SharedPtr msg) {
+    can_frame frame;
+
+    frame.can_id = msg->id;
+    frame.can_dlc = msg->dlc;
+    memcpy(frame.data, msg->data.data(), frame.can_dlc);
 
     if(((frame.can_id >> 5) & 0x3F) != node_id_) return;
 
