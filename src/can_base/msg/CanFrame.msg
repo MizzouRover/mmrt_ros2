@@ -1,4 +1,3 @@
-std_msgs/Header header
 uint32 id
 uint8 rtr
 uint8 ide

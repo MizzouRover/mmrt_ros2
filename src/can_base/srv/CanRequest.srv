@@ -1,0 +1,6 @@
+# Request components
+can_base/CanFrame send_frame
+
+---
+# Response components
+can_base/CanFrame recv_frame

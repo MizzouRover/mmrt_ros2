@@ -14,6 +14,8 @@ find_package(std_msgs REQUIRED)
 rosidl_generate_interfaces(
   ${PROJECT_NAME}
   "msg/CanFrame.msg"
+  "srv/CanBroadcast.srv"
+  "srv/CanRequest.srv"
   DEPENDENCIES std_msgs
 )
 ament_export_dependencies(rosidl_default_runtime)
@@ -22,6 +24,7 @@ include_directories(include)
 
 add_executable(
   can_node
+  src/main.cpp
   src/can_node.cpp
   src/socket_can.cpp
   src/epoll_event_loop.cpp
