@@ -21,7 +21,7 @@
       ],
       "settings": {
         "terminal.integrated.defaultProfile.linux": "bash",
-        "python.defaultInterpreterPath": "/opt/ultralytics-venv/bin/python",
+        "python.defaultInterpreterPath": "/usr/bin/python3",
         "cmake.configureOnOpen": false
       }
     }
