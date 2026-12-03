@@ -12,6 +12,12 @@ import rclpy
 from rclpy.node import Node
 
 from custom_interfaces.srv import SolveIK
+import math
+import struct
+
+import rclpy
+from rclpy.node import Node
+import serial
 
 try:
     from ik_solver.kinematics import ArmGeometry, UnreachableError, solve  # when installed as a package
@@ -22,6 +28,17 @@ except ImportError:
 class IKServer(Node):
     def __init__(self):
         super().__init__('ik_server')
+        self.declare_parameter('serial_port', '/dev/ttyACM0')
+        self.declare_parameter('baud_rate', 115200)
+
+        self.ser = serial.Serial(
+            self.get_parameter('serial_port').value,
+            self.get_parameter('baud_rate').value,
+            timeout=1,
+        )
+        self.get_logger().info(f'Serial open on {self.ser.port} @ {self.ser.baudrate}')
+
+        self.srv = self.create_service(SolveIK, 'solve_ik', self.solve_callback)
 
         # Arm geometry as ROS parameters (defaults match the example in kinematics.py main())
         self.declare_parameter('l1', 2.0)
@@ -88,6 +105,7 @@ class IKServer(Node):
             return response
 
         self.get_logger().info(f'Solved: {solution}')
+        self.ser.write(struct.pack('<f', solution.elbow))
         response.solved = True
         return response
 
@@ -100,6 +118,7 @@ def main(args=None):
     except KeyboardInterrupt:
         pass
     finally:
+        node.ser.close()
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
