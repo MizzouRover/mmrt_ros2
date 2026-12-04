@@ -24,6 +24,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'ik_server = ik_server.ik_server:main'
         ],
     },
 )

@@ -20,7 +20,7 @@ from rclpy.node import Node
 import serial
 
 try:
-    from ik_solver.kinematics import ArmGeometry, UnreachableError, solve  # when installed as a package
+    from ik_server.kinematics import ArmGeometry, UnreachableError, solve  # when installed as a package
 except ImportError:
     from kinematics import ArmGeometry, UnreachableError, solve  # when run directly from this folder
 
@@ -29,7 +29,7 @@ class IKServer(Node):
     def __init__(self):
         super().__init__('ik_server')
         self.declare_parameter('serial_port', '/dev/ttyACM0')
-        self.declare_parameter('baud_rate', 115200)
+        self.declare_parameter('baud_rate', 9600)
 
         self.ser = serial.Serial(
             self.get_parameter('serial_port').value,
@@ -63,7 +63,6 @@ class IKServer(Node):
         self.elbow_up = self.get_parameter('elbow_up').value
         self.yaw_tolerance = self.get_parameter('yaw_tolerance').value
 
-        self.srv = self.create_service(SolveIK, 'solve_ik', self.solve_callback)
         self.get_logger().info(f'IK server ready on /solve_ik with {self.geo}')
 
     def solve_callback(self, request, response):
@@ -105,7 +104,8 @@ class IKServer(Node):
             return response
 
         self.get_logger().info(f'Solved: {solution}')
-        self.ser.write(struct.pack('<f', solution.elbow))
+        self.ser.write(struct.pack("i", int(solution.elbow*10000000)))
+        self.ser.write(struct.pack("i", int(solution.shoulder*10000000)))
         response.solved = True
         return response
 
